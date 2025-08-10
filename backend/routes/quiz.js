@@ -127,9 +127,10 @@ router.post('/', authenticateToken, async (req, res) => {
         }
 
         // Optional: Validate correctAnswer index range
-        if (q.correctAnswer <= 0 || q.correctAnswer > q.options.length) {
-          throw new Error('Correct answer index out of range');
-        }
+        if (q.correctAnswer < 0 || q.correctAnswer >= q.options.length) {
+    throw new Error('Correct answer index out of range');
+}
+
 
         return {
           questionText: q.questionText,

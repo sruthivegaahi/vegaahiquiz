@@ -10,7 +10,8 @@ export default function QuizForm() {
   const [questions, setQuestions] = useState([]);
   const [questionText, setQuestionText] = useState('');
   const [options, setOptions] = useState(['', '', '', '']);
-  const [correctAnswer, setCorrectAnswer] = useState('');
+ const [correctAnswer, setCorrectAnswer] = useState(0);
+
   const [questionType, setQuestionType] = useState('mcq');
 
   const navigate = useNavigate();
@@ -193,7 +194,8 @@ export default function QuizForm() {
                 <label className="block font-semibold">Correct Answer <span className="text-red-500">*</span></label>
                 <select
                   value={correctAnswer}
-                  onChange={e => setCorrectAnswer(e.target.value)}
+                onChange={e => setCorrectAnswer(parseInt(e.target.value))}
+
                   className="w-full p-2 border rounded focus:outline-none focus:ring focus:border-blue-500"
                 >
                   {options.map((_, i) => (

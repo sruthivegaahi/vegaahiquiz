@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 const AdminQuizList = () => {
   const [quizzes, setQuizzes] = useState([]);
   const [colleges, setColleges] = useState([]);
-  const [branches, setBranches] = useState([]);
+  const [allBranches, setAllBranches] = useState([]);
+  const [filteredBranches, setFilteredBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -24,12 +25,13 @@ const AdminQuizList = () => {
       const [quizRes, collegeRes, branchRes] = await Promise.all([
         api.get("/api/quizzes"),
         api.get("/api/users/colleges"),
-        api.get("/api/users/branches"),
+        api.get("/api/users/branches"), // returns [{ college, branch }]
       ]);
 
       setQuizzes(quizRes.data);
       setColleges(collegeRes.data);
-      setBranches(branchRes.data);
+      setAllBranches(branchRes.data);
+      setFilteredBranches([]);
       setLoading(false);
     } catch (err) {
       setError(err.response?.data?.message || err.message);
@@ -37,13 +39,30 @@ const AdminQuizList = () => {
     }
   };
 
+  // Filter branches whenever selectedCollege changes
+  useEffect(() => {
+    if (selectedCollege) {
+      const filtered = allBranches
+        .filter((b) => b.college === selectedCollege)
+        .map((b) => b.branch);
+      setFilteredBranches(filtered);
+      setSelectedBranch("");
+    } else {
+      setFilteredBranches([]);
+      setSelectedBranch("");
+    }
+  }, [selectedCollege, allBranches]);
+
   const deleteQuiz = async (id) => {
     if (!window.confirm("Are you sure you want to delete this quiz?")) return;
     try {
       await api.delete(`/api/quizzes/${id}`);
       fetchInitialData();
     } catch (err) {
-      alert("Failed to delete quiz: " + (err.response?.data?.message || err.message));
+      alert(
+        "Failed to delete quiz: " +
+          (err.response?.data?.message || err.message)
+      );
     }
   };
 
@@ -60,17 +79,20 @@ const AdminQuizList = () => {
     }
 
     try {
-     const res= await api.post("/api/quizzes/assign", {
+      const res = await api.post("/api/quizzes/assign", {
         quizId: selectedQuizId,
         collegeName: selectedCollege,
         branch: selectedBranch,
       });
- console.log("✅ Success:", res.data);
+      console.log("✅ Success:", res.data);
       setShowAssignModal(false);
       fetchInitialData();
       alert("Quiz assigned successfully!");
     } catch (err) {
-      alert("Failed to assign quiz: " + (err.response?.data?.message || err.message));
+      alert(
+        "Failed to assign quiz: " +
+          (err.response?.data?.message || err.message)
+      );
     }
   };
 
@@ -109,7 +131,10 @@ const AdminQuizList = () => {
             </thead>
             <tbody className="divide-y divide-indigo-200 bg-white">
               {quizzes.map((quiz) => (
-                <tr key={quiz._id} className="hover:bg-indigo-50 transition-colors duration-300">
+                <tr
+                  key={quiz._id}
+                  className="hover:bg-indigo-50 transition-colors duration-300"
+                >
                   <td className="px-8 py-5 whitespace-nowrap text-indigo-900 font-semibold text-xl">
                     {quiz.title}
                   </td>
@@ -144,10 +169,14 @@ const AdminQuizList = () => {
       {showAssignModal && (
         <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-8 w-full max-w-xl shadow-2xl">
-            <h2 className="text-2xl font-bold text-indigo-800 mb-4">Assign Quiz</h2>
+            <h2 className="text-2xl font-bold text-indigo-800 mb-4">
+              Assign Quiz
+            </h2>
 
             <div className="mb-4">
-              <label className="block text-indigo-700 font-semibold mb-2">Select College</label>
+              <label className="block text-indigo-700 font-semibold mb-2">
+                Select College
+              </label>
               <select
                 className="w-full border rounded p-2"
                 value={selectedCollege}
@@ -163,14 +192,17 @@ const AdminQuizList = () => {
             </div>
 
             <div className="mb-6">
-              <label className="block text-indigo-700 font-semibold mb-2">Select Branch</label>
+              <label className="block text-indigo-700 font-semibold mb-2">
+                Select Branch
+              </label>
               <select
                 className="w-full border rounded p-2"
                 value={selectedBranch}
                 onChange={(e) => setSelectedBranch(e.target.value)}
+                disabled={!selectedCollege}
               >
                 <option value="">-- Select Branch --</option>
-                {branches.map((branch, index) => (
+                {filteredBranches.map((branch, index) => (
                   <option key={index} value={branch}>
                     {branch}
                   </option>

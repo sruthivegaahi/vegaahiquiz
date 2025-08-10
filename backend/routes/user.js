@@ -28,12 +28,31 @@ router.get('/colleges', async (req, res) => {
 // Fetch distinct branches
 router.get('/branches', async (req, res) => {
   try {
-    const branches = await User.distinct('branch'); // Updated field name
-    res.json(branches);
+    const collegeBranchData = await User.aggregate([
+      {
+        $group: {
+          _id: { college: "$collegeName", branch: "$branch" }, // <-- fixed field
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          college: "$_id.college",
+          branch: "$_id.branch",
+        },
+      },
+      {
+        $sort: { college: 1, branch: 1 }
+      }
+    ]);
+
+    res.json(collegeBranchData);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error });
   }
 });
+
+
 
 // Update current user profile
 router.put('/profile', authenticateToken, async (req, res) => {
