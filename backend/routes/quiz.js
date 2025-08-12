@@ -1,4 +1,4 @@
-// routes/quiz.js
+
 const express = require('express');
 const router = express.Router();
 const Quiz = require('../models/Quiz');
@@ -6,14 +6,9 @@ const QuizAnswer = require('../models/QuizAnswer');
 const { authenticateToken, authorizeRoles } = require('../middleware/middleware');
 const User = require('../models/User');
 
-
-
-// routes/userRoutes.js or wherever this is
 router.get('/distinct', async (req, res) => {
   try {
     console.log("GET /distinct hit");
-
-    // Get all users with college and branch defined
     const users = await User.find({
       collegeName: { $ne: null },
       branch: { $ne: null }
@@ -69,8 +64,6 @@ router.post('/assign', authenticateToken, async (req, res) => {
   }
 });
 
-
-// ---------- PUBLIC: Get all quizzes ----------
 router.get('/', async (req, res) => {
   try {
     const quizzes = await Quiz.find();
@@ -80,8 +73,6 @@ router.get('/', async (req, res) => {
   }
 });
 
-
-// ---------- ADMIN ROUTES ----------
 router.get('/admin', authenticateToken, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ message: 'Forbidden' });
 
@@ -100,8 +91,6 @@ router.get('/admin', authenticateToken, async (req, res) => {
     res.status(500).json({ message: 'Failed to fetch quizzes', error: err.message });
   }
 });
-
-// Create Quiz (Admin Only)
 router.post('/', authenticateToken, async (req, res) => {
   if (req.user.role !== 'admin') {
     return res.status(403).json({ message: 'Forbidden' });
@@ -110,7 +99,6 @@ router.post('/', authenticateToken, async (req, res) => {
   try {
     const { title, description, category, subcategory, questions } = req.body;
 
-    // Basic Validation
     if (!title || !description || !category || !subcategory || !Array.isArray(questions)) {
       return res.status(400).json({ message: 'All fields are required including category, subcategory, and questions.' });
     }
@@ -125,8 +113,6 @@ router.post('/', authenticateToken, async (req, res) => {
         ) {
           throw new Error('Missing fields in MCQ question');
         }
-
-        // Optional: Validate correctAnswer index range
         if (q.correctAnswer < 0 || q.correctAnswer >= q.options.length) {
     throw new Error('Correct answer index out of range');
 }
@@ -170,9 +156,6 @@ router.post('/', authenticateToken, async (req, res) => {
     res.status(500).json({ message: 'Failed to create quiz', error: err.message });
   }
 });
-
-
-
 
 router.put('/:id', authenticateToken, async (req, res) => {
   if (req.user.role !== 'admin') {
@@ -292,7 +275,6 @@ router.delete('/:id/questions/:index', authenticateToken, async (req, res) => {
 });
 
 
-// ---------- STUDENT ROUTES ----------
 router.get('/:id', async (req, res) => {
   try {
     const quiz = await Quiz.findById(req.params.id);
@@ -380,11 +362,6 @@ async function handleQuizSubmission(req, res, restrict = false) {
   }
 }
 
-
-
-
-// ✅ BACKEND CHANGES (Express)
-// In your quiz submission route (/api/quizzes/:id/submit), update this:
 router.post('/:id/answer', authenticateToken, async (req, res) => {
   try {
     console.log('Received answers:', JSON.stringify(req.body.answers, null, 2));
@@ -519,7 +496,6 @@ router.get(
   authorizeRoles('student'),
   async (req, res) => {
     try {
-      // 1️⃣ Get student from DB
       const student = await User.findById(req.user.userId);
       if (!student || student.role !== 'student') {
         return res
@@ -527,7 +503,6 @@ router.get(
           .json({ message: 'Access denied. Not a student.' });
       }
 
-      // 2️⃣ Normalize values
       const normalizedCollege = student.collegeName?.trim();
       const normalizedBranch = student.branch?.trim();
 
@@ -536,8 +511,6 @@ router.get(
           .status(400)
           .json({ message: 'Incomplete student profile.' });
       }
-
-      // 3️⃣ Debug: Show all assignedTargets in DB
       const allQuizzes = await Quiz.find();
       console.log('🔍 All quizzes and assignedTargets:');
       allQuizzes.forEach((q) => {
@@ -549,7 +522,6 @@ router.get(
         branch: normalizedBranch,
       });
 
-      // 4️⃣ Query with flexible match
       const quizzes = await Quiz.find({
         assignedTargets: {
           $elemMatch: {

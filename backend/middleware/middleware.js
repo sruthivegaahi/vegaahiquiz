@@ -2,7 +2,6 @@ const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret';
 
-// Authenticate user by verifying JWT token in cookies
 function authenticateToken(req, res, next) {
   const token = req.cookies.token;
   if (!token) {
@@ -19,8 +18,7 @@ function authenticateToken(req, res, next) {
   }
 }
 
-// Authorize based on user roles (e.g., 'admin', 'student')
-// Usage: authorizeRoles('admin'), authorizeRoles('admin', 'student')
+
 function authorizeRoles(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {

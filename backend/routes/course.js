@@ -1,12 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const path = require('path'); // ✅ Required for file extensions
+const path = require('path'); 
 
 const Course = require('../models/Course');
 const { authenticateToken, authorizeRoles } = require('../middleware/middleware');
 
-// === Multer Setup ===
+
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     if (file.fieldname === 'thumbnail') {
@@ -25,7 +25,6 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
-// === Routes ===
 
 router.post(
   '/',
@@ -88,7 +87,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET single course by ID
+
 router.get('/courses/:id', async (req, res) => {
   try {
     const course = await Course.findById(req.params.id).populate('createdBy', 'name');
@@ -98,16 +97,13 @@ router.get('/courses/:id', async (req, res) => {
     res.status(500).json({ message: 'Error fetching course' });
   }
 });
-
-// UPDATE course (Admin only)
-// UPDATE course (Admin only)
 router.put(
   '/:id',
   authenticateToken,
   authorizeRoles('admin'),
   upload.fields([
     { name: 'thumbnail', maxCount: 1 },
-    { name: 'videos', maxCount: 10 } // ✅ match your POST route
+    { name: 'videos', maxCount: 10 } 
   ]),
   async (req, res) => {
     
@@ -119,16 +115,13 @@ router.put(
       const thumbnailFile = req.files['thumbnail']?.[0];
       const videoFiles = req.files['videos'] || [];
 
-      // Update title and summary if provided
+
       if (title) course.title = title;
       if (summary) course.summary = summary;
 
-      // Update thumbnail if uploaded
       if (thumbnailFile) {
         course.thumbnail = thumbnailFile.filename;
       }
-
-      // Append new videos to existing content
       if (videoFiles.length > 0) {
         videoFiles.forEach(file => {
           course.content.push({
@@ -148,10 +141,6 @@ router.put(
   }
 );
 
-
-
-
-// DELETE course (Admin only)
 router.delete('/courses/:id', authenticateToken, authorizeRoles('admin'), async (req, res) => {
   try {
     const deleted = await Course.findByIdAndDelete(req.params.id);

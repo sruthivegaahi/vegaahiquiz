@@ -25,7 +25,7 @@ const AdminQuizList = () => {
       const [quizRes, collegeRes, branchRes] = await Promise.all([
         api.get("/api/quizzes"),
         api.get("/api/users/colleges"),
-        api.get("/api/users/branches"), // returns [{ college, branch }]
+        api.get("/api/users/branches"), 
       ]);
 
       setQuizzes(quizRes.data);
@@ -39,7 +39,7 @@ const AdminQuizList = () => {
     }
   };
 
-  // Filter branches whenever selectedCollege changes
+
   useEffect(() => {
     if (selectedCollege) {
       const filtered = allBranches

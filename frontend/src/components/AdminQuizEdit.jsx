@@ -7,7 +7,7 @@ const emptyQuestion = () => ({
   text: "",
   options: ["", "", "", ""],
   correctOptionIndex: 0,
-  correctAnswerText: "", // for fill_blank
+  correctAnswerText: "", 
 });
 
 const AdminQuizEdit = () => {

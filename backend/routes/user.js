@@ -3,7 +3,6 @@ const router = express.Router();
 const User = require('../models/User');
 const { authenticateToken } = require('../middleware/middleware');
  
-// Get current user profile
 router.get('/profile', authenticateToken, async (req, res) => {
   try {
     const user = await User.findById(req.user.userId).select('-password');
@@ -13,7 +12,6 @@ router.get('/profile', authenticateToken, async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 });
- // GET /api/users/colleges - Get distinct colleges
 router.get('/colleges', async (req, res) => {
   try {
     const colleges = await User.distinct('collegeName');
@@ -22,10 +20,6 @@ router.get('/colleges', async (req, res) => {
     res.status(500).json({ message: 'Server error', error });
   }
 });
-
-// routes/userRoutes.js or wherever your user-related routes are defined
-
-// Fetch distinct branches
 router.get('/branches', async (req, res) => {
   try {
     const collegeBranchData = await User.aggregate([
@@ -52,13 +46,9 @@ router.get('/branches', async (req, res) => {
   }
 });
 
-
-
-// Update current user profile
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const updates = req.body;
-    // Prevent password update here - handle separately if needed
     delete updates.password;
  
     const user = await User.findByIdAndUpdate(

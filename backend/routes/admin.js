@@ -4,10 +4,6 @@ const User = require('../models/User');
 const Course = require('../models/Course');
 const { authenticateToken, authorizeRoles } = require('../middleware/middleware');
 
-// Middleware: only admin access
-// router.use(authenticateToken, authorizeRoles('admin'));
-
-// Get all users
 router.get('/users', async (req, res) => {
   try {
     const users = await User.find().select('-password');
@@ -17,7 +13,7 @@ router.get('/users', async (req, res) => {
   }
 });
 
-// Delete user by ID
+
 router.delete('/users/:id', async (req, res) => {
   try {
     const deletedUser = await User.findByIdAndDelete(req.params.id);
@@ -28,7 +24,6 @@ router.delete('/users/:id', async (req, res) => {
   }
 });
 
-// Get all courses
 router.get('/courses', async (req, res) => {
   try {
     const courses = await Course.find();
@@ -38,7 +33,7 @@ router.get('/courses', async (req, res) => {
   }
 });
 
-// Delete course by ID
+
 router.delete('/courses/:id', async (req, res) => {
   try {
     const deletedCourse = await Course.findByIdAndDelete(req.params.id);

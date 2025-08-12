@@ -12,8 +12,6 @@ const bcrypt = require('bcrypt');
 const User = require('./models/User'); 
 
 const app = express();
-
-// Middleware
 app.use(express.json());
 app.use(cookieParser());
 app.use(cors({
@@ -25,8 +23,6 @@ app.use(cors({
   credentials: true
 }));
 
-
-// MongoDB connection
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('MongoDB connected'))
   .catch(err => {
@@ -34,7 +30,6 @@ mongoose.connect(process.env.MONGO_URI)
     process.exit(1);
   });
 
-// Upload folder setup
 app.use('/uploads', express.static('uploads'));
 const uploadDirs = [
   path.join(__dirname, 'uploads/thumbnails'),
@@ -48,7 +43,6 @@ uploadDirs.forEach(dir => {
   
 });
 
-// Multer memory storage for Excel upload
 const upload = multer({ storage: multer.memoryStorage() });
 
 
@@ -91,9 +85,6 @@ app.post('/upload-users-excel', upload.single("file"), async (req, res) => {
     res.status(500).json({ message: "Upload failed", error: error.message });
   }
 });
-
-
-// Routes
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/user');
 const courseRoutes = require('./routes/course');

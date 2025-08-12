@@ -1,7 +1,7 @@
-// src/components/AdminUploadExcel.js
+
 import React, { useState } from 'react';
 import axios from 'axios';
-import api from './api'; // Adjust the import path as necessary
+import api from './api';
 
 const AdminUploadExcel = () => {
   const [file, setFile] = useState(null);

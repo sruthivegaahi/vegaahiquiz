@@ -6,7 +6,6 @@ const User = require('../models/User');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret';
 
-// ====================== REGISTER =========================
 router.post('/register', async (req, res) => {
   try {
     const {
@@ -44,21 +43,15 @@ router.post('/register', async (req, res) => {
   }
 });
 
-
-// ====================== LOGIN =========================
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-
-    // Find user by email
     const user = await User.findOne({ email });
     if (!user) return res.status(401).json({ message: 'Invalid credentials' });
 
-    // Compare provided password with stored hashed password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(401).json({ message: 'Invalid credentials' });
 
-    // Create JWT token
     const token = jwt.sign(
       {
         userId: user._id,
@@ -71,8 +64,6 @@ router.post('/login', async (req, res) => {
       JWT_SECRET,
       { expiresIn: '1h' }
     );
-
-    // Send token in cookie and response
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -95,13 +86,11 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// ====================== LOGOUT =========================
 router.post('/logout', (req, res) => {
   res.clearCookie('token');
   res.json({ message: 'Logged out successfully' });
 });
 
-// ====================== VERIFY JWT =========================
 router.get('/verify', async (req, res) => {
   const token = req.cookies.token;
   if (!token) return res.status(401).json({ message: 'Unauthorized' });
