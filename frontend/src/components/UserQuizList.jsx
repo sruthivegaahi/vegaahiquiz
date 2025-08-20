@@ -11,14 +11,14 @@ export default function UserQuizList() {
 
   useEffect(() => {
     const fetchQuizzes = async () => {
-        console.log("📡 Fetching quizzes...");
+      console.log("📡 Fetching quizzes...");
       try {
-        // 🔄 Fetch only assigned quizzes to this student
+        // Fetch only assigned quizzes to this student
         const res = await api.get('/api/quizzes/student/assigned');
-              console.log("✅ Quizzes received:", res.data);
-
+        console.log("✅ Quizzes received:", res.data);
         setQuizzes(res.data);
 
+        // Check attempt status for each quiz
         const statuses = {};
         for (const quiz of res.data) {
           try {
@@ -68,24 +68,31 @@ export default function UserQuizList() {
                     <h3 className="text-xl font-semibold text-gray-800">{quiz.title}</h3>
                   </div>
 
-                  <p className="text-sm text-gray-600 mb-6">
+                  <p className="text-sm text-gray-600 mb-4">
                     {quiz.description || 'No description provided.'}
                   </p>
 
-                  {status?.attempted ? (
+                  {status?.attempted && (
                     <p className="text-sm text-red-500 text-center mb-2 font-medium">
                       {status.message
                         ? status.message
                         : 'Already attempted. Please wait 24 hours.'}
                     </p>
-                  ) : (
-                    <Link
-                      to={`/student/quiz/${quiz._id}`}
-                      className="inline-block w-full text-center bg-gradient-to-r from-pink-500 to-fuchsia-600 hover:from-fuchsia-600 hover:to-pink-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all duration-200 shadow-md"
-                    >
-                      Take Quiz
-                    </Link>
                   )}
+
+                  <Link
+                    to={`/student/quiz/${quiz._id}`}
+                    className={`inline-block w-full text-center text-white text-sm font-semibold px-4 py-2 rounded-lg transition-all duration-200 shadow-md ${
+                      status?.attempted
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-pink-500 to-fuchsia-600 hover:from-fuchsia-600 hover:to-pink-500'
+                    }`}
+                    onClick={(e) => {
+                      if (status?.attempted) e.preventDefault(); // prevent click if already attempted
+                    }}
+                  >
+                    Take Quiz
+                  </Link>
                 </div>
               );
             })}

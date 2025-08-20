@@ -6,9 +6,6 @@ import { saveAs } from "file-saver";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-
-
-
 export default function AdminQuizResult() {
   const { quizId } = useParams();
   const [results, setResults] = useState([]);
@@ -27,7 +24,6 @@ export default function AdminQuizResult() {
 
       const quizRes = await api.get(`/api/quizzes/${quizId}`);
       setQuizTitle(quizRes.data.title || "Quiz");
-
     } catch (err) {
       console.error("Failed to fetch quiz results:", err);
     } finally {
@@ -35,12 +31,25 @@ export default function AdminQuizResult() {
     }
   };
 
+  const formatDuration = (start, end) => {
+    if (!start || !end) return "N/A";
+    const diff = new Date(end) - new Date(start);
+    const totalSeconds = Math.floor(diff / 1000);
+    const hrs = Math.floor(totalSeconds / 3600);
+    const mins = Math.floor((totalSeconds % 3600) / 60);
+    const secs = totalSeconds % 60;
+    return hrs > 0 ? `${hrs}h ${mins}m ${secs}s` : `${mins}m ${secs}s`;
+  };
+
   const exportToExcel = () => {
     const data = results.map((r) => ({
       Name: r.user?.name || "Unknown",
       Email: r.user?.email || "N/A",
       Score: r.score,
-      SubmittedAt: new Date(r.createdAt).toLocaleString(),
+      StartedAt: r.startTime ? new Date(r.startTime).toLocaleString() : "N/A",
+      EndedAt: r.endTime ? new Date(r.endTime).toLocaleString() : "N/A",
+      Duration: formatDuration(r.startTime, r.endTime),
+      Status: r.terminated ? "Terminated" : "Completed",
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);
@@ -57,7 +66,10 @@ export default function AdminQuizResult() {
       Name: r.user?.name || "Unknown",
       Email: r.user?.email || "N/A",
       Score: r.score,
-      SubmittedAt: new Date(r.createdAt).toLocaleString(),
+      StartedAt: r.startTime ? new Date(r.startTime).toLocaleString() : "N/A",
+      EndedAt: r.endTime ? new Date(r.endTime).toLocaleString() : "N/A",
+      Duration: formatDuration(r.startTime, r.endTime),
+      Status: r.terminated ? "Terminated" : "Completed",
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);
@@ -66,28 +78,30 @@ export default function AdminQuizResult() {
     saveAs(blob, `${quizTitle}_results.csv`);
   };
 
-    // ✅ This is where you add the exportToPDF function
- const exportToPDF = () => {
-  const doc = new jsPDF();
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    doc.text(`Quiz Results: ${quizTitle}`, 14, 10);
 
-  doc.text(`Quiz Results: ${quizTitle}`, 14, 10);
+    const headers = [["Name", "Email", "Score", "Started At", "Ended At", "Duration", "Status"]];
+    const data = results.map((r) => [
+      r.user?.name || "Unknown",
+      r.user?.email || "N/A",
+      r.score,
+      r.startTime ? new Date(r.startTime).toLocaleString() : "N/A",
+      r.endTime ? new Date(r.endTime).toLocaleString() : "N/A",
+      formatDuration(r.startTime, r.endTime),
+      r.terminated ? "Terminated 🚫" : "Completed ✅",
+    ]);
 
-  const headers = [["Name", "Email", "Score", "Submitted At"]];
-  const data = results.map(r => [
-    r.user?.name || "Unknown",
-    r.user?.email || "N/A",
-    r.score,
-    new Date(r.createdAt).toLocaleString(),
-  ]);
+    autoTable(doc, {
+      head: headers,
+      body: data,
+      startY: 20,
+      styles: { fontSize: 9 },
+    });
 
-  autoTable(doc, {
-    head: headers,
-    body: data,
-    startY: 20,
-  });
-
-  doc.save(`${quizTitle}_results.pdf`);
-};
+    doc.save(`${quizTitle}_results.pdf`);
+  };
 
   return (
     <div className="max-w-4xl mx-auto mt-10 p-8 bg-white shadow-xl rounded-xl">
@@ -132,29 +146,43 @@ export default function AdminQuizResult() {
                   {result.user?.name || "Unknown Student"}
                 </h2>
                 <span className="text-sm text-gray-600">
-                  {new Date(result.createdAt).toLocaleString()}
+                  {result.endTime ? new Date(result.endTime).toLocaleString() : "N/A"}
                 </span>
               </div>
 
               <p className="text-gray-700">
                 <strong>Email:</strong>{" "}
-                <span className="text-indigo-700">
-                  {result.user?.email || "N/A"}
-                </span>
+                <span className="text-indigo-700">{result.user?.email || "N/A"}</span>
               </p>
 
               <p className="text-gray-700">
                 <strong>Score:</strong>{" "}
                 <span className="text-green-700 font-semibold">{result.score}</span>
               </p>
-               <p className="text-gray-700">
-      <strong>Status:</strong>{" "}
-      {result.terminated ? (
-        <span className="text-red-600 font-semibold">Terminated 🚫</span>
-      ) : (
-        <span className="text-green-600 font-semibold">Completed ✅</span>
-      )}
-    </p>
+
+              <p className="text-gray-700">
+                <strong>Started At:</strong>{" "}
+                <span>{result.startTime ? new Date(result.startTime).toLocaleString() : "N/A"}</span>
+              </p>
+
+              <p className="text-gray-700">
+                <strong>Ended At:</strong>{" "}
+                <span>{result.endTime ? new Date(result.endTime).toLocaleString() : "N/A"}</span>
+              </p>
+
+              <p className="text-gray-700">
+                <strong>Duration:</strong>{" "}
+                <span>{formatDuration(result.startTime, result.endTime)}</span>
+              </p>
+
+              <p className="text-gray-700">
+                <strong>Status:</strong>{" "}
+                {result.terminated ? (
+                  <span className="text-red-600 font-semibold">Terminated 🚫</span>
+                ) : (
+                  <span className="text-green-600 font-semibold">Completed ✅</span>
+                )}
+              </p>
             </div>
           ))}
         </div>

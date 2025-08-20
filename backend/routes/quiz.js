@@ -293,7 +293,8 @@ router.get('/:id/answers', authenticateToken, async (req, res) => {
 
     const results = await QuizAnswer.find({ quiz: req.params.id })
       .populate('user', 'name email')
-      .populate('quiz', 'title');
+      .populate('quiz', 'title')
+        .select('user score startTime endTime duration terminated');
 
     res.json(results);
   } catch (err) {
@@ -368,7 +369,7 @@ router.post('/:id/answer', authenticateToken, async (req, res) => {
 
     const quizId = req.params.id;
     const userId = req.user.userId;
-    const { answers, terminated = false } = req.body;
+    const { answers, terminated = false, startTime } = req.body;
 
     const quiz = await Quiz.findById(quizId);
     if (!quiz) return res.status(404).json({ message: 'Quiz not found' });
@@ -384,41 +385,56 @@ router.post('/:id/answer', authenticateToken, async (req, res) => {
       return res.status(400).json({ message: 'Invalid answer format.' });
     }
 
+    // ✅ Calculate score
     let score = 0;
-answers.forEach((userAnswer, index) => {
-  const question = quiz.questions[index];
-  if (!question || !userAnswer) return;
+    answers.forEach((userAnswer, index) => {
+      const question = quiz.questions[index];
+      if (!question || !userAnswer) return;
 
-  if (question.type === "mcq") {
-    if (parseInt(userAnswer.answer) === parseInt(question.correctAnswer)) {
-      score++;
-    }
-  } else if (question.type === "fill_blank") {
-    const correct = String(question.correctAnswer || '').trim().toLowerCase();
-    const submitted = String(userAnswer.answer || '').trim().toLowerCase();
-    if (correct === submitted) {
-      score++;
-    }
-  }
-});
+      if (question.type === "mcq") {
+        if (parseInt(userAnswer.answer) === parseInt(question.correctAnswer)) {
+          score++;
+        }
+      } else if (question.type === "fill_blank") {
+        const correct = String(question.correctAnswer || '').trim().toLowerCase();
+        const submitted = String(userAnswer.answer || '').trim().toLowerCase();
+        if (correct === submitted) {
+          score++;
+        }
+      }
+    });
 
+    // ✅ Timing
+    const start = startTime ? new Date(startTime) : new Date(); // frontend should send when quiz started
+    const end = new Date();
+    const duration = Math.floor((end - start) / 1000); // in seconds
 
     const submission = new QuizAnswer({
       quiz: quizId,
       user: userId,
       answers,
       score,
-      terminated
+      terminated,
+      startTime: start,
+      endTime: end,
+      duration
     });
 
     await submission.save();
 
-    res.status(200).json({ message: 'Quiz submitted successfully', score });
+    res.status(200).json({ 
+      message: 'Quiz submitted successfully', 
+      score, 
+      startTime: start, 
+      endTime: end, 
+      duration 
+    });
   } catch (err) {
     console.error('Error in /quizzes/:id/submit:', err);
     res.status(500).json({ message: 'Server error during quiz submission' });
   }
 });
+
 
 
 router.get('/quiz/:id/last-submission', authenticateToken, async (req, res) => {
@@ -540,6 +556,41 @@ router.get(
   }
 );
 
+router.get('/:quizId/review', authenticateToken, async (req, res) => {
+  try {
+    const { quizId } = req.params;
+    const userId = req.user.userId;
+
+    const studentAnswer = await QuizAnswer.findOne({ quiz: quizId, user: userId });
+    if (!studentAnswer) return res.status(404).json({ message: 'No submission found' });
+
+    const quiz = await Quiz.findById(quizId);
+    if (!quiz) return res.status(404).json({ message: 'Quiz not found' });
+
+    const reviewData = quiz.questions.map((q, idx) => {
+      const studentAns = studentAnswer.answers[idx]?.answer;
+      const correct = q.correctAnswer;
+      const isCorrect =
+        q.type === 'mcq'
+          ? parseInt(studentAns) === parseInt(correct)
+          : String(studentAns || '').trim().toLowerCase() === String(correct).trim().toLowerCase();
+
+      return {
+        question: q.questionText,
+        type: q.type,
+        options: q.options || [],
+        studentAnswer: studentAns,
+        correctAnswer: correct,
+        isCorrect
+      };
+    });
+
+    res.json({ quizTitle: quiz.title, review: reviewData, score: studentAnswer.score });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Failed to get review', error: err.message });
+  }
+});
 
 
 module.exports = router;

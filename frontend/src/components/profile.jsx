@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../components/api';
 
 const AdminDashboard = () => {
-  const { user, loading ,setUser} = useAuth();
+  const { user, loading, setUser } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -35,11 +35,10 @@ const AdminDashboard = () => {
         withCredentials: true,
       });
 
-       setUser((prevUser) => ({
-      ...prevUser,
-      ...formData,
-    }));
-      
+      setUser((prevUser) => ({
+        ...prevUser,
+        ...formData,
+      }));
 
       setMessage('Profile updated successfully.');
       setEditMode(false);
@@ -49,6 +48,17 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleCancel = () => {
+    // Reset formData to original user data
+    setFormData({
+      name: user.name || '',
+      email: user.email || '',
+      role: user.role || '',
+    });
+    setEditMode(false);
+    setMessage('');
+  };
+
   if (loading) return <div>Loading...</div>;
 
   return (
@@ -56,7 +66,11 @@ const AdminDashboard = () => {
       <h1 className="text-3xl font-bold text-indigo-700 mb-6">Admin Dashboard</h1>
 
       {message && (
-        <div className={`mb-4 ${message.includes('successfully') ? 'text-green-600' : 'text-red-500'}`}>
+        <div
+          className={`mb-4 ${
+            message.includes('successfully') ? 'text-green-600' : 'text-red-500'
+          }`}
+        >
           {message}
         </div>
       )}
@@ -119,7 +133,7 @@ const AdminDashboard = () => {
                 Save
               </button>
               <button
-                onClick={() => setEditMode(false)}
+                onClick={handleCancel}
                 className="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500 transition"
               >
                 Cancel

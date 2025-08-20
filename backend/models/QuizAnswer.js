@@ -11,6 +11,11 @@ const quizAnswerSchema = new mongoose.Schema({
   answers: [answerSchema],
   score: { type: Number, required: true },
   terminated: { type: Boolean, default: false },
+
+  // new fields
+  startTime: { type: Date, required: true },   // when exam started
+  endTime: { type: Date, required: true },     // when exam ended
+  duration: { type: Number, required: true },  // duration in seconds/minutes
 }, { timestamps: true });
 
 module.exports = mongoose.model('QuizAnswer', quizAnswerSchema);

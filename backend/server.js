@@ -46,6 +46,13 @@ uploadDirs.forEach(dir => {
 const upload = multer({ storage: multer.memoryStorage() });
 
 
+// Helper function to capitalize first letter
+function capitalizeFirstLetter(str) {
+  if (!str) return '';
+  const lower = str.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
 app.post('/upload-users-excel', upload.single("file"), async (req, res) => {
   try {
     const workbook = xlsx.read(req.file.buffer, { type: "buffer" });
@@ -57,25 +64,30 @@ app.post('/upload-users-excel', upload.single("file"), async (req, res) => {
     for (const user of data) {
       if (!user.email || !user.password || !user.name || !user.collegeName || !user.branch || !user.gender) continue;
 
-      const exists = await User.findOne({ email: user.email });
+      // Convert to lowercase before checking/saving
+      const emailLower = user.email.toLowerCase();
+      const branchLower = user.branch.toLowerCase();
+      const collegeLower = user.collegeName.toLowerCase();
+      const roleLower = user.role && ['student', 'admin'].includes(user.role.toLowerCase())
+        ? user.role.toLowerCase()
+        : 'student';
+
+      const exists = await User.findOne({ email: emailLower });
       if (!exists) {
         const hashedPassword = await bcrypt.hash(String(user.password), 10);
 
-       const newUser = new User({
-  name: user.name,
-  email: user.email,
-  password: hashedPassword,
-  role: user.role && ['student', 'admin'].includes(user.role.toLowerCase())
-    ? user.role.toLowerCase()
-    : 'student',
-  collegeName: user.collegeName,
-  branch: user.branch,
-  gender: user.gender
-});
-
+        const newUser = new User({
+          name: user.name,        // Name can remain as is
+          email: emailLower,
+          password: hashedPassword,
+          role: roleLower,
+          collegeName: collegeLower,
+          branch: branchLower,
+          gender: capitalizeFirstLetter(user.gender) // Capitalized to match enum
+        });
 
         await newUser.save();
-        savedEmails.push(user.email);
+        savedEmails.push(emailLower);
       }
     }
 
@@ -85,6 +97,8 @@ app.post('/upload-users-excel', upload.single("file"), async (req, res) => {
     res.status(500).json({ message: "Upload failed", error: error.message });
   }
 });
+
+
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/user');
 const courseRoutes = require('./routes/course');
